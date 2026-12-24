@@ -49,3 +49,17 @@ test('Test3: Transfer funds requires login', async () => {
   await expect(transferPage.form).toHaveCount(0);
   await expect(transferPage.loginButton).toBeVisible();
 });
+
+test('Test4: API transfer a valid amount', async ({ request }) => {
+  const balanceA = await accountsPage.getBalance(accountA);
+  const balanceB = await accountsPage.getBalance(accountB);
+
+  const response = await request.post('services/bank/transfer', {
+    params: { fromAccountId: accountA, toAccountId: accountB, amount: '10.55' },
+  });
+
+  expect(response.status()).toBe(200);
+  expect(await response.text()).toContain('Successfully transferred $10.55');
+  expect(await accountsPage.getBalance(accountA)).toBeCloseTo(balanceA - 10.55, 2);
+  expect(await accountsPage.getBalance(accountB)).toBeCloseTo(balanceB + 10.55, 2);
+});
