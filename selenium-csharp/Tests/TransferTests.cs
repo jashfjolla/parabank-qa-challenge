@@ -50,4 +50,14 @@ public class TransferTests
         Assert.That(_accountsPage.GetLastTransaction(_accountA), Does.Contain("Funds Transfer Sent").And.Contain("$10.55"));
         Assert.That(_accountsPage.GetLastTransaction(_accountB), Does.Contain("Funds Transfer Received").And.Contain("$10.55"));
     }
+
+    [Test]
+    public void TC03_TransferFundsRequiresLogin()
+    {
+        _transferPage.LogOut();
+        _transferPage.Open();
+
+        Assert.That(_transferPage.HasTransferForm, Is.False);
+        Assert.That(_transferPage.HasLoginForm, Is.True);
+    }
 }
