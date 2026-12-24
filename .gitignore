@@ -1,0 +1,15 @@
+# .NET
+bin/
+obj/
+TestResults/
+.vs/
+
+# Playwright
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+
+# Editors
+.idea/
+*.user
