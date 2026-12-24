@@ -2,62 +2,78 @@
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
 using ParaBank.SeleniumTests.Pages;
+using System.Net;
 
 namespace ParaBank.SeleniumTests.Tests;
 
 public class TransferTests
 {
-    private IWebDriver _driver = null!;
-    private AccountsPage _accountsPage = null!;
-    private TransferPage _transferPage = null!;
-    private string _accountA = "";
-    private string _accountB = "";
+    private IWebDriver driver = null!;
+    private AccountsPage accountsPage = null!;
+    private TransferPage transferPage = null!;
+    private string accountA = "";
+    private string accountB = "";
 
     [SetUp]
     public void SetUp()
     {
-        _driver = new ChromeDriver();
-        _accountsPage = new AccountsPage(_driver);
-        _transferPage = new TransferPage(_driver);
+        driver = new ChromeDriver();
+        accountsPage = new AccountsPage(driver);
+        transferPage = new TransferPage(driver);
 
-        new RegisterPage(_driver).Register(new Customer());
-        _accountA = _accountsPage.GetFirstAccount();
-        _accountB = _accountsPage.OpenNewAccount(_accountA);
+        new RegisterPage(driver).Register(new Customer());
+        accountA = accountsPage.GetFirstAccount();
+        accountB = accountsPage.OpenNewAccount(accountA);
     }
 
     [TearDown]
-    public void TearDown() => _driver?.Dispose();
+    public void TearDown() => driver?.Dispose();
 
     [Test]
-    public void TC01_TransferAValidAmount()
+    public void Test1_TransferAValidAmount()
     {
-        var balanceA = _accountsPage.GetBalance(_accountA);
-        var balanceB = _accountsPage.GetBalance(_accountB);
+        var balanceA = accountsPage.GetBalance(accountA);
+        var balanceB = accountsPage.GetBalance(accountB);
 
-        _transferPage.Transfer("10.55", _accountA, _accountB);
+        transferPage.Transfer("10.55", accountA, accountB);
 
-        Assert.That(_transferPage.Message, Does.Contain("$10.55 has been transferred"));
-        Assert.That(_accountsPage.GetBalance(_accountA), Is.EqualTo(balanceA - 10.55m));
-        Assert.That(_accountsPage.GetBalance(_accountB), Is.EqualTo(balanceB + 10.55m));
+        Assert.That(transferPage.Message, Does.Contain("$10.55 has been transferred"));
+        Assert.That(accountsPage.GetBalance(accountA), Is.EqualTo(balanceA - 10.55m));
+        Assert.That(accountsPage.GetBalance(accountB), Is.EqualTo(balanceB + 10.55m));
     }
 
     [Test]
-    public void TC02_TransferAppearsInHistoryOfBothAccounts()
+    public void Test2_TransferAppearsInHistoryOfBothAccounts()
     {
-        _transferPage.Transfer("10.55", _accountA, _accountB);
+        transferPage.Transfer("10.55", accountA, accountB);
 
-        Assert.That(_transferPage.Message, Does.Contain("$10.55 has been transferred"));
-        Assert.That(_accountsPage.GetLastTransaction(_accountA), Does.Contain("Funds Transfer Sent").And.Contain("$10.55"));
-        Assert.That(_accountsPage.GetLastTransaction(_accountB), Does.Contain("Funds Transfer Received").And.Contain("$10.55"));
+        Assert.That(transferPage.Message, Does.Contain("$10.55 has been transferred"));
+        Assert.That(accountsPage.GetLastTransaction(accountA), Does.Contain("Funds Transfer Sent").And.Contain("$10.55"));
+        Assert.That(accountsPage.GetLastTransaction(accountB), Does.Contain("Funds Transfer Received").And.Contain("$10.55"));
     }
 
     [Test]
-    public void TC03_TransferFundsRequiresLogin()
+    public void Test3_TransferFundsRequiresLogin()
     {
-        _transferPage.LogOut();
-        _transferPage.Open();
+        transferPage.LogOut();
+        transferPage.Open();
 
-        Assert.That(_transferPage.HasTransferForm, Is.False);
-        Assert.That(_transferPage.HasLoginForm, Is.True);
+        Assert.That(transferPage.HasTransferForm, Is.False);
+        Assert.That(transferPage.HasLoginForm, Is.True);
+    }
+
+    [Test]
+    public async Task Test4_ApiTransferAValidAmount()
+    {
+        var balanceA = accountsPage.GetBalance(accountA);
+        var balanceB = accountsPage.GetBalance(accountB);
+        using var client = new HttpClient();
+
+        var response = await client.PostAsync($"{BasePage.BaseUrl}services/bank/transfer?fromAccountId={accountA}&toAccountId={accountB}&amount=10.55", null);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Successfully transferred $10.55"));
+        Assert.That(accountsPage.GetBalance(accountA), Is.EqualTo(balanceA - 10.55m));
+        Assert.That(accountsPage.GetBalance(accountB), Is.EqualTo(balanceB + 10.55m));
     }
 }
