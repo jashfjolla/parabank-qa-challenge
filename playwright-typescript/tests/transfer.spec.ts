@@ -41,3 +41,11 @@ test('Test2: Transfer appears in history of both accounts', async () => {
   expect(transactionB).toContain('Funds Transfer Received');
   expect(transactionB).toContain('$10.55');
 });
+
+test('Test3: Transfer funds requires login', async () => {
+  await transferPage.logOut();
+  await transferPage.open();
+
+  await expect(transferPage.form).toHaveCount(0);
+  await expect(transferPage.loginButton).toBeVisible();
+});
