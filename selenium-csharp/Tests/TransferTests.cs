@@ -40,4 +40,14 @@ public class TransferTests
         Assert.That(_accountsPage.GetBalance(_accountA), Is.EqualTo(balanceA - 10.55m));
         Assert.That(_accountsPage.GetBalance(_accountB), Is.EqualTo(balanceB + 10.55m));
     }
+
+    [Test]
+    public void TC02_TransferAppearsInHistoryOfBothAccounts()
+    {
+        _transferPage.Transfer("10.55", _accountA, _accountB);
+
+        Assert.That(_transferPage.Message, Does.Contain("$10.55 has been transferred"));
+        Assert.That(_accountsPage.GetLastTransaction(_accountA), Does.Contain("Funds Transfer Sent").And.Contain("$10.55"));
+        Assert.That(_accountsPage.GetLastTransaction(_accountB), Does.Contain("Funds Transfer Received").And.Contain("$10.55"));
+    }
 }
