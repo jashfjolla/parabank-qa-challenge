@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   accountB = await accountsPage.openNewAccount(accountA);
 });
 
-test('Test1: transfer a valid amount', async () => {
+test('Test1: Transfer a valid amount', async () => {
   const balanceA = await accountsPage.getBalance(accountA);
   const balanceB = await accountsPage.getBalance(accountB);
 
@@ -27,4 +27,17 @@ test('Test1: transfer a valid amount', async () => {
   await expect(transferPage.message).toContainText('$10.55 has been transferred');
   expect(await accountsPage.getBalance(accountA)).toBeCloseTo(balanceA - 10.55, 2);
   expect(await accountsPage.getBalance(accountB)).toBeCloseTo(balanceB + 10.55, 2);
+});
+
+test('Test2: Transfer appears in history of both accounts', async () => {
+  await transferPage.transfer('10.55', accountA, accountB);
+  await expect(transferPage.message).toContainText('$10.55 has been transferred');
+
+  const transactionA = await accountsPage.getLastTransaction(accountA);
+  expect(transactionA).toContain('Funds Transfer Sent');
+  expect(transactionA).toContain('$10.55');
+
+  const transactionB = await accountsPage.getLastTransaction(accountB);
+  expect(transactionB).toContain('Funds Transfer Received');
+  expect(transactionB).toContain('$10.55');
 });
